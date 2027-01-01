@@ -1,10 +1,25 @@
-# Opaque PDF Export
+# Opaque PDF Exporter
 
 English · [简体中文](README.zh-CN.md) · [Open in Figma Community](https://www.figma.com/community/plugin/1662393222139571393) · [Download the built plugin](https://github.com/JasonSean/opaque-pdf-export/releases/latest)
 
-Export Figma frames, slices and sections as PDFs with a solid background. Keep ordinary text and shapes sharp when zooming in, even on designs that use blur or glass.
+Opaque PDF Exporter turns selected Figma frames, slices and sections into clear, compressed PDFs for handoff and presentations in one click. A solid background helps prevent unwanted transparency and bleed-through in blurred areas when you open the file in a PDF reader.
+
+The plugin preserves native text and vector shapes wherever possible so they stay sharp as you zoom in. It renders complex effects such as background blur, glass, textures and special blend modes as high-resolution images in the affected areas. Automatic PDF compression offers three levels — Mild, Medium and Super — with **Medium** selected by default.
 
 ![English plugin panel with Medium compression selected](docs/ui-refined-en.png)
+
+## Key features
+
+1. Export Figma frames, slices and sections.
+2. Compress PDFs automatically with Mild, Medium or Super compression.
+3. Choose a custom opaque background color.
+4. Keep ordinary text and vector shapes sharp at high zoom wherever possible.
+5. Handle blur, glass, textures and blend modes automatically.
+6. Render effects by region and adjust snapshot resolution for oversized areas.
+7. Export multiple selections in one run.
+8. Save each selection as a separate PDF.
+9. Leave the original Figma design unchanged.
+10. Process exports locally without uploading design files.
 
 ## Export a design
 

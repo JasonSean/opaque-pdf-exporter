@@ -1,10 +1,25 @@
-# Opaque PDF Export
+# Opaque PDF Exporter
 
 [English](README.md) · 简体中文 · [在 Figma 社区打开](https://www.figma.com/community/plugin/1662393222139571393) · [下载已构建的插件](https://github.com/JasonSean/opaque-pdf-export/releases/latest)
 
-将 Figma 画框、切片和区域导出为带实色背景的 PDF。普通文字和图形放大后依然清晰，模糊、玻璃等效果会局部固化，减少阅读器中的背景穿透。
+Opaque PDF Exporter 可以将选中的画框（Frame）、切片（Slice）和区域（Section）一键导出为清晰、适合交付和演示的 PDF 文件，避免 PDF 阅读器中出现背景透明、模糊效果穿透等问题，并压缩 PDF 大小。
+
+Opaque PDF Exporter 会优先保留普通文字和矢量图形，确保 PDF 放大后依然清晰。对于背景模糊、玻璃、纹理和特殊混合模式等复杂效果，插件会自动进行高分辨率局部固化。导出时自动压缩 PDF，支持轻微、中等、超级三档压缩质量，默认选中“中等”。
 
 ![中文版插件面板，默认选择中等压缩](docs/ui-refined-zh.png)
+
+## 主要功能
+
+1. 支持导出 Frame、Slice 和 Section
+2. 导出时自动压缩 PDF，支持轻微、中等、超级三档压缩质量
+3. 支持自定义 PDF 不透明背景颜色
+4. 优先保留普通文字和矢量图形，放大后依然清晰
+5. 自动处理模糊、玻璃、纹理和混合模式
+6. 按区域处理复杂效果，自动调整超大区域的快照分辨率
+7. 支持同时导出多个选择范围
+8. 每个选择范围生成独立 PDF
+9. 不修改原始 Figma 设计稿
+10. 所有导出处理均在本地完成，不上传设计文件
 
 ## 导出设计稿
 
