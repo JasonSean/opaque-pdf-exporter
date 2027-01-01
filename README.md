@@ -23,7 +23,7 @@ The plugin preserves native text and vector shapes wherever possible so they sta
 
 ## Export PDF
 
-1. Open [Opaque PDF Export](https://www.figma.com/community/plugin/1662393222139571393) in Figma and select one or more frames, slices or sections.
+1. Open [Opaque PDF Exporter](https://www.figma.com/community/plugin/1662393222139571393) in Figma and select one or more frames, slices or sections.
 2. Choose a background color. The default is black (`#000000`). For a white page, enter `#FFFFFF`.
 3. Select a compression level and click **Export PDF**. Each selection downloads as a separate PDF.
 
