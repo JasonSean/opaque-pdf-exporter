@@ -1,0 +1,10 @@
+{
+  "name": "Opaque PDF Export",
+  "id": "1662393222139571393",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "dist/ui.html",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "documentAccess": "dynamic-page",
+  "editorType": ["figma"]
+}

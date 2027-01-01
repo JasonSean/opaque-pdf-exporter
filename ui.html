@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Opaque PDF Export</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        font-size: 12px;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        color: var(--figma-color-text);
+        background: var(--figma-color-bg);
+      }
+
+      main {
+        position: relative;
+        padding: 16px;
+      }
+
+      h1 {
+        margin: 0 0 6px;
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+        letter-spacing: 0;
+      }
+
+      .description {
+        margin: 0 0 16px;
+        color: var(--figma-color-text-secondary);
+        line-height: 18px;
+      }
+
+      .panel {
+        border: 1px solid var(--figma-color-border);
+        border-radius: 6px;
+        padding: 12px;
+        margin-bottom: 12px;
+      }
+
+      .selection {
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .selection-icon {
+        width: 32px;
+        height: 32px;
+        flex: 0 0 32px;
+        border: 1px solid var(--figma-color-border-strong);
+        display: grid;
+        place-items: center;
+        color: var(--figma-color-icon-secondary);
+      }
+
+      .selection-icon::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border: 1px dashed currentColor;
+      }
+
+      .selection-title {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .selection-meta {
+        margin-top: 3px;
+        color: var(--figma-color-text-secondary);
+      }
+
+      .field-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        min-height: 36px;
+      }
+
+      .field-row + .field-row {
+        border-top: 1px solid var(--figma-color-border);
+        margin-top: 8px;
+        padding-top: 8px;
+      }
+
+      .compression-row { align-items: flex-start; flex-direction: column; gap: 8px; }
+      .compression-options { display: flex; width: 100%; gap: 12px; }
+      .compression-options label { flex: 1; cursor: pointer; }
+      .compression-options input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .compression-options span {
+        display: block; text-align: center; padding: 7px 4px; border-radius: 4px;
+        border: 1px solid var(--figma-color-border-strong); color: var(--figma-color-text-secondary);
+      }
+      .compression-options input:checked + span {
+        border-color: var(--figma-color-bg-brand); color: var(--figma-color-text);
+        background: var(--figma-color-bg-secondary);
+      }
+      .compression-options input:focus-visible + span { outline: 2px solid var(--figma-color-bg-brand); outline-offset: 2px; }
+      .compression-options input:disabled + span { opacity: 0.5; cursor: default; }
+      .compression-hint { margin: 0; font-size: 11px; line-height: 16px; color: var(--figma-color-text-secondary); }
+
+      .color-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      input[type="color"] {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        border: 1px solid var(--figma-color-border-strong);
+        border-radius: 4px;
+        background: transparent;
+        cursor: pointer;
+      }
+
+      input[type="text"] {
+        width: 78px;
+        height: 28px;
+        padding: 0 8px;
+        border: 1px solid var(--figma-color-border-strong);
+        border-radius: 4px;
+        color: var(--figma-color-text);
+        background: var(--figma-color-bg);
+        font: inherit;
+        text-transform: uppercase;
+      }
+
+      .format-value {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        color: var(--figma-color-text-secondary);
+      }
+
+      .format-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--figma-color-bg-success);
+      }
+
+      .note {
+        min-height: 36px;
+        margin: 0 0 12px;
+        padding: 9px 10px;
+        border-radius: 5px;
+        color: var(--figma-color-text-secondary);
+        background: var(--figma-color-bg-secondary);
+        line-height: 18px;
+      }
+
+      .note.error {
+        color: var(--figma-color-text-danger);
+        background: var(--figma-color-bg-danger-tertiary);
+      }
+
+      .progress {
+        height: 3px;
+        margin: 0 0 12px;
+        overflow: hidden;
+        background: var(--figma-color-bg-secondary);
+      }
+
+      .progress > span {
+        display: block;
+        width: 0;
+        height: 100%;
+        background: var(--figma-color-bg-brand);
+        transition: width 160ms ease;
+      }
+
+      .progress.indeterminate > span {
+        background-image: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+        background-size: 120px 100%;
+        animation: progress-shimmer 1.2s linear infinite;
+      }
+
+      @keyframes progress-shimmer {
+        from { background-position: -120px 0; }
+        to { background-position: 120px 0; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .progress.indeterminate > span { animation: none; }
+      }
+
+      footer {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr;
+        gap: 8px;
+      }
+
+      .bottom-area {
+        position: relative;
+      }
+
+      .action {
+        height: 48px;
+        border: 0;
+        border-radius: 5px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .secondary {
+        color: var(--figma-color-text);
+        background: var(--figma-color-bg-secondary);
+      }
+
+      .primary {
+        color: var(--figma-color-text-onbrand);
+        background: var(--figma-color-bg-brand);
+      }
+
+      .action:disabled { opacity: 0.45; cursor: default; }
+
+      .bottom-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 24px;
+      }
+
+      .language-switch {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        width: 76px;
+        height: 28px;
+        padding: 2px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 999px;
+        color: var(--figma-color-text-secondary);
+        background: var(--figma-color-bg-secondary);
+        font: inherit;
+        font-size: 11px;
+        line-height: 22px;
+        cursor: pointer;
+      }
+
+      .language-switch::before {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 34px;
+        height: 22px;
+        border-radius: 999px;
+        background: var(--figma-color-bg);
+        box-shadow: 0 0 0 1px var(--figma-color-border);
+        transition: transform 160ms ease;
+      }
+
+      .language-switch[data-lang="en"]::before {
+        transform: translateX(36px);
+      }
+
+      .language-switch span {
+        position: relative;
+        z-index: 1;
+        text-align: center;
+      }
+
+      .language-switch[data-lang="zh"] .lang-zh,
+      .language-switch[data-lang="en"] .lang-en {
+        color: var(--figma-color-text);
+        font-weight: 600;
+      }
+
+      .version {
+        color: var(--figma-color-text-tertiary, var(--figma-color-text-secondary));
+        font-size: 11px;
+        line-height: 16px;
+        letter-spacing: 0;
+        text-align: right;
+        opacity: 0.65;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>导出不穿透 PDF</h1>
+      <p class="description">一键将 画框/区域/切片导出为矢量PDF并自动压缩</p>
+
+      <section class="panel selection" aria-live="polite">
+        <div class="selection-icon" aria-hidden="true"></div>
+        <div style="min-width: 0">
+          <div class="selection-title" id="selection-title">未选择可导出图层</div>
+          <div class="selection-meta" id="selection-meta">支持 Slice、Frame、Section 一键导出</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="field-row">
+          <span>PDF背景色</span>
+          <div class="color-control">
+            <input id="background" type="color" value="#000000" aria-label="PDF 背景颜色" />
+            <input id="hex" type="text" value="#000000" maxlength="7" aria-label="背景颜色十六进制值" />
+          </div>
+        </div>
+        <div class="field-row">
+          <span>内容格式</span>
+          <span class="format-value"><span class="format-dot" aria-hidden="true"></span>混合矢量 PDF</span>
+        </div>
+        <div class="field-row compression-row">
+          <span id="compression-label">自动压缩</span>
+          <div class="compression-options" role="radiogroup" aria-labelledby="compression-label" aria-describedby="compression-hint">
+            <label><input type="radio" name="compression" value="fidelity" /><span>轻微</span></label>
+            <label><input type="radio" name="compression" value="balanced" checked /><span>中等</span></label>
+            <label><input type="radio" name="compression" value="light" /><span>超级</span></label>
+          </div>
+          <p class="compression-hint" id="compression-hint">适度降低大图分辨率和编码质量；文字、矢量不变，位图细节可能略有损失。</p>
+        </div>
+      </section>
+
+      <p class="note" id="status">普通文字和矢量内容保持原生；模糊、玻璃等效果自动局部固化为静态效果，避免导出穿透</p>
+      <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+
+      <div class="bottom-area">
+        <footer>
+          <button class="action secondary" id="cancel" type="button">取消</button>
+          <button class="action primary" id="export" type="button" disabled>导出 PDF</button>
+        </footer>
+
+        <div class="bottom-meta">
+          <button class="language-switch" id="language-toggle" type="button" data-lang="zh" aria-label="切换语言" aria-pressed="false">
+            <span class="lang-zh">中文</span>
+            <span class="lang-en">EN</span>
+          </button>
+          <span class="version" aria-label="版本 V1.2.0">V1.2.0</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- PDF_RUNTIME -->
+    <script>
+      const VERSION = "V1.2.0";
+      const translations = {
+        zh: {
+          htmlLang: "zh-CN",
+          title: "导出不穿透 PDF",
+          description: "一键将 画框/区域/切片导出为矢量PDF并自动压缩",
+          compressionLabel: "自动压缩",
+          compressionOptions: ["轻微", "中等", "超级"],
+          compressionHints: {
+            fidelity: "资源去重、清理冗余和无损压缩，不降低图片分辨率。",
+            balanced: "适度降低大图分辨率和编码质量；文字、矢量不变，位图细节可能略有损失。",
+            light: "更积极压缩位图；局部图片放大后清晰度会下降，文字和矢量保持原生。"
+          },
+          emptyTitle: "未选择可导出图层",
+          emptyMeta: "支持 Slice、Frame、Section 一键导出",
+          unsupportedMeta: "当前选择不包含 Slice、Frame 或 Section",
+          multipleTitle: (count) => `已选择 ${count} 个可导出范围`,
+          multipleMeta: "每个范围将下载为一个独立 PDF",
+          nodeTypes: { SLICE: "切片", SECTION: "区域", FRAME: "画框" },
+          backgroundLabel: "PDF背景色",
+          backgroundAria: "PDF 背景颜色",
+          hexAria: "背景颜色十六进制值",
+          formatLabel: "内容格式",
+          formatValue: "混合矢量 PDF",
+          note: "普通文字和矢量内容保持原生；模糊、玻璃等效果自动局部固化为静态效果，避免导出穿透",
+          cancel: "取消",
+          export: "导出 PDF",
+          exporting: "正在导出...",
+          rebuilding: "Figma 正在重建范围并生成混合矢量 PDF...",
+          processing: (current, total) => `正在处理 ${current} / ${total}...`,
+          done: (total, effects) => `导出完成：${total} 个 PDF${effects > 0 ? `，已局部固化 ${effects} 个复杂效果` : ""}。`,
+          languageAria: "切换语言",
+          versionAria: `版本 ${VERSION}`
+        },
+        en: {
+          htmlLang: "en",
+          title: "Export Opaque PDF",
+          description: "Export Frame, Slice, and Section as vector PDFs with automatic compression.",
+          compressionLabel: "Auto compression",
+          compressionOptions: ["Mild", "Medium", "Super"],
+          compressionHints: {
+            fidelity: "Deduplicate, clean up and compress losslessly. Image resolution stays unchanged.",
+            balanced: "Moderate image resizing and compression; bitmap detail may soften. Text and vectors stay native.",
+            light: "Stronger bitmap compression reduces clarity when zoomed in. Text and vectors stay native."
+          },
+          emptyTitle: "No exportable layer selected",
+          emptyMeta: "Export Frame, Slice, and Section in one click",
+          unsupportedMeta: "Current selection does not include a Frame, Slice, or Section",
+          multipleTitle: (count) => `${count} exportable ranges selected`,
+          multipleMeta: "Each range will download as a separate PDF",
+          nodeTypes: { SLICE: "Slice", SECTION: "Section", FRAME: "Frame" },
+          backgroundLabel: "PDF background color",
+          backgroundAria: "PDF background color",
+          hexAria: "Background color hex value",
+          formatLabel: "Content format",
+          formatValue: "Hybrid vector PDF",
+          note: "Standard text and vector content stay native; blur and glass effects are locally baked as static effects to prevent PDF bleed-through.",
+          cancel: "Cancel",
+          export: "Export PDF",
+          exporting: "Exporting...",
+          rebuilding: "Figma is rebuilding the range and generating a hybrid vector PDF...",
+          processing: (current, total) => `Processing ${current} / ${total}...`,
+          done: (total, effects) => `Export complete: ${total} PDF${total === 1 ? "" : "s"}${effects > 0 ? `, ${effects} complex effect${effects === 1 ? "" : "s"} locally baked` : ""}.`,
+          languageAria: "Switch language",
+          versionAria: `Version ${VERSION}`
+        }
+      };
+
+      const state = { nodes: [], exporting: false, lang: "zh", totalSelected: 0,
+        requestId: null, composingJob: null, lastProgress: null, effects: 0, warnings: 0 };
+      const title = document.querySelector("h1");
+      const description = document.querySelector(".description");
+      const selectionTitle = document.getElementById("selection-title");
+      const selectionMeta = document.getElementById("selection-meta");
+      const background = document.getElementById("background");
+      const hex = document.getElementById("hex");
+      const exportButton = document.getElementById("export");
+      const cancelButton = document.getElementById("cancel");
+      const status = document.getElementById("status");
+      const progress = document.getElementById("progress");
+      const languageToggle = document.getElementById("language-toggle");
+      const fieldLabels = document.querySelectorAll(".field-row > span:first-child");
+      const formatValue = document.querySelector(".format-value");
+      const version = document.querySelector(".version");
+      const compressionInputs = [...document.querySelectorAll('input[name="compression"]')];
+      const compressionHint = document.getElementById("compression-hint");
+      function selectedCompression() { return compressionInputs.find(input => input.checked).value; }
+      function refreshCompression() {
+        document.getElementById("compression-label").textContent = copy().compressionLabel;
+        compressionInputs.forEach((input,index) => input.nextElementSibling.textContent = copy().compressionOptions[index]);
+        compressionHint.textContent = copy().compressionHints[selectedCompression()];
+      }
+      compressionInputs.forEach(input => input.addEventListener("change", refreshCompression));
+
+      function copy() {
+        return translations[state.lang];
+      }
+
+      function refreshSelectionText() {
+        const text = copy();
+        if (state.nodes.length === 0) {
+          selectionTitle.textContent = text.emptyTitle;
+          selectionMeta.textContent = state.totalSelected ? text.unsupportedMeta : text.emptyMeta;
+        } else if (state.nodes.length === 1) {
+          const node = state.nodes[0];
+          selectionTitle.textContent = node.name;
+          const nodeTypeLabel = text.nodeTypes[node.nodeType] || node.nodeType;
+          selectionMeta.textContent = `${nodeTypeLabel} · ${node.width} × ${node.height}`;
+        } else {
+          selectionTitle.textContent = text.multipleTitle(state.nodes.length);
+          selectionMeta.textContent = text.multipleMeta;
+        }
+      }
+
+      function applyLanguage(lang) {
+        state.lang = lang;
+        const text = copy();
+        document.documentElement.lang = text.htmlLang;
+        title.textContent = text.title;
+        description.textContent = text.description;
+        fieldLabels[0].textContent = text.backgroundLabel;
+        fieldLabels[1].textContent = text.formatLabel;
+        background.setAttribute("aria-label", text.backgroundAria);
+        hex.setAttribute("aria-label", text.hexAria);
+        formatValue.lastChild.textContent = text.formatValue;
+        cancelButton.textContent = text.cancel;
+        languageToggle.dataset.lang = lang;
+        languageToggle.setAttribute("aria-label", text.languageAria);
+        languageToggle.setAttribute("aria-pressed", lang === "en" ? "true" : "false");
+        version.setAttribute("aria-label", text.versionAria);
+        refreshSelectionText();
+        refreshCompression();
+        if (!status.classList.contains("error") && !state.exporting) {
+          setStatus(text.note);
+        }
+        setBusy(state.exporting);
+        if (state.exporting && state.lastProgress) renderProgress(state.lastProgress);
+      }
+
+      function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle("error", isError);
+      }
+
+      function setBusy(value) {
+        const text = copy();
+        state.exporting = value;
+        compressionInputs.forEach(input => input.disabled = value);
+        exportButton.disabled = value || state.nodes.length === 0;
+        exportButton.textContent = value ? text.exporting : `${text.export}${state.nodes.length > 1 ? ` (${state.nodes.length})` : ""}`;
+      }
+
+      function validHex(value) {
+        return /^#[0-9a-f]{6}$/i.test(value);
+      }
+
+      function safeFilename(value) {
+        const cleaned = value.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim();
+        return cleaned || "figma-export";
+      }
+
+      const stageText = {
+        zh: { copy: "准备导出图层", analyze: "分析效果与依赖", plan: "规划效果区域",
+          "foreground-plan": "筛选矢量前景", "foreground-copy": "准备矢量前景",
+          "foreground-export": "生成前景矢量 PDF", snapshots: "固化局部效果",
+          neutralize: "准备原生内容", "native-export": "生成原生矢量 PDF",
+          "pdf-parse": "读取 PDF", "pdf-images": "合成效果图片", "pdf-foreground": "合并矢量前景",
+          "pdf-save": "保存 PDF", fallback: "前景无法安全分离，使用完整局部合成",
+          "ui-fallback": "后台线程不可用，使用界面侧合成",
+          "pdf-optimize": "自动压缩 PDF", "pdf-optimized": "检查压缩结果", "pdf-compression-result": "完成压缩检查" },
+        en: { copy: "Preparing layers", analyze: "Analyzing effects and dependencies", plan: "Planning effect regions",
+          "foreground-plan": "Selecting vector foreground", "foreground-copy": "Preparing vector foreground",
+          "foreground-export": "Exporting vector foreground", snapshots: "Baking local effects",
+          neutralize: "Preparing native content", "native-export": "Exporting native vector PDF",
+          "pdf-parse": "Reading PDF", "pdf-images": "Compositing images", "pdf-foreground": "Merging vector foreground",
+          "pdf-save": "Saving PDF", fallback: "Using complete local composition for unsafe foreground",
+          "ui-fallback": "Worker unavailable; composing in the UI",
+          "pdf-optimize": "Optimizing PDF", "pdf-optimized": "Checking compression", "pdf-compression-result": "Compression checked" }
+      };
+
+      function renderProgress(message) {
+        state.lastProgress = message;
+        const phases = { copy: 4, analyze: 8, plan: 12, "foreground-plan": 15, "foreground-copy": 18,
+          "foreground-export": 22, snapshots: 30, neutralize: 68, "native-export": 70,
+          "pdf-parse": 78, "pdf-images": 80, "pdf-foreground": 93, "pdf-save": 94,
+          "pdf-optimize": 96, "pdf-optimized": 98, "pdf-compression-result": 99 };
+        const count = message.count || (message.stage === "pdf-images" ? message.total : 0);
+        const counted = (message.stage === "snapshots" || message.stage === "pdf-images") && count > 0;
+        const suffix = counted ? ` ${message.completed || 0}/${count}` : "…";
+        setStatus((stageText[state.lang][message.stage] || message.stage) + suffix);
+        const fraction = counted ? (message.completed || 0) / count : 0;
+        const percent = (phases[message.stage] || 20) + fraction * (message.stage === "snapshots" ? 35 : 12);
+        progress.style.width = `${Math.min(99, percent)}%`;
+        progress.parentElement.classList.toggle("indeterminate", !counted);
+      }
+
+      async function composePrepared(message) {
+        if (state.composingJob || !state.exporting || message.requestId !== state.requestId) return;
+        state.composingJob = message.jobId;
+        try {
+          if (typeof OpaquePdfRuntime === "undefined") throw new Error("PDF runtime missing. Rebuild and import manifest.json.");
+          renderProgress({ stage: "pdf-parse" });
+          const result = await OpaquePdfRuntime.compose(message.jobId, message.payload, renderProgress);
+          if (!state.exporting || message.requestId !== state.requestId) return;
+          downloadPdf(result.bytes, `${safeFilename(message.name)}.pdf`);
+          state.effects += message.payload.stabilizedEffects;
+          state.warnings += message.warnings.length;
+          state.beforeBytes += result.diagnostics.beforeBytes || result.bytes.length;
+          state.afterBytes += result.bytes.length;
+          state.compressionFallbacks += result.diagnostics.steps.some(step => step.optimizationError ||
+            step.validationPassed === false || step.encodingFailures > 0) ? 1 : 0;
+          // Local diagnostics only: never upload design content or timing logs.
+          const diagnostic = { version: VERSION, jobId: message.jobId,
+            totalMs: Date.now() - message.startedAt, raster: message.raster,
+            timings: message.timings, warnings: message.warnings, ...result.diagnostics };
+          window.opaquePdfDiagnostics = (window.opaquePdfDiagnostics || []).concat(diagnostic).slice(-20);
+          console.info("[Opaque PDF Export]", diagnostic);
+          parent.postMessage({ pluginMessage: { type: "compose-complete", jobId: message.jobId } }, "*");
+        } catch (error) {
+          setStatus((state.lang === "zh" ? "PDF 合成失败：" : "PDF composition failed: ") + error.message, true);
+          parent.postMessage({ pluginMessage: { type: "compose-error", jobId: message.jobId, message: error.message } }, "*");
+        } finally { if (state.composingJob === message.jobId) state.composingJob = null; }
+      }
+
+      function downloadPdf(pdfBytes, filename) {
+        const blob = new Blob([pdfBytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      background.addEventListener("input", () => { hex.value = background.value.toUpperCase(); });
+      hex.addEventListener("change", () => {
+        const value = hex.value.trim();
+        if (validHex(value)) {
+          background.value = value;
+          hex.value = value.toUpperCase();
+        } else {
+          hex.value = background.value.toUpperCase();
+        }
+      });
+
+      languageToggle.addEventListener("click", () => {
+        applyLanguage(state.lang === "zh" ? "en" : "zh");
+      });
+      cancelButton.addEventListener("click", () => {
+        state.exporting = false;
+        if (typeof OpaquePdfRuntime !== "undefined") OpaquePdfRuntime.cancel();
+        parent.postMessage({ pluginMessage: { type: "cancel" } }, "*");
+      });
+      exportButton.addEventListener("click", () => {
+        if (state.exporting || state.nodes.length === 0) return;
+        setBusy(true);
+        state.requestId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        state.startedAt = Date.now();
+        state.effects = 0;
+        state.warnings = 0;
+        state.beforeBytes = 0;
+        state.afterBytes = 0;
+        state.compressionFallbacks = 0;
+        state.lastProgress = null;
+        progress.style.width = "4%";
+        setStatus(copy().rebuilding);
+        parent.postMessage({
+          pluginMessage: {
+            type: "export",
+            requestId: state.requestId,
+            backgroundColor: background.value,
+            compression: selectedCompression(),
+            nodeIds: state.nodes.map((node) => node.id)
+          }
+        }, "*");
+      });
+
+      window.onmessage = (event) => {
+        const message = event.data.pluginMessage;
+        if (!message) return;
+
+        if (message.type === "selection-change") {
+          state.nodes = message.supported;
+          state.totalSelected = message.total;
+          refreshSelectionText();
+          setBusy(state.exporting);
+          return;
+        }
+
+        if (message.requestId && message.requestId !== state.requestId) return;
+        if (message.type === "export-progress") {
+          if (state.exporting) renderProgress(message);
+          return;
+        }
+        if (message.type === "export-prepared") {
+          void composePrepared(message);
+          return;
+        }
+        if (message.type === "export-complete") {
+          setBusy(false);
+          state.lastProgress = null;
+          progress.parentElement.classList.remove("indeterminate");
+          progress.style.width = "100%";
+          const warning = state.warnings ? (state.lang === "zh" ? " 部分前景已随效果固化。" : " Some foreground was baked with its effects.") : "";
+          const seconds = ((Date.now() - state.startedAt) / 1000).toFixed(1);
+          const elapsed = state.lang === "zh" ? ` 用时 ${seconds} 秒。` : ` ${seconds}s elapsed.`;
+          const mb = value => (value / 1000000).toFixed(2);
+          const sizes = state.beforeBytes ? ` ${mb(state.beforeBytes)} → ${mb(state.afterBytes)} MB.` : "";
+          const fallback = state.compressionFallbacks ? (state.lang === "zh" ? " 部分压缩未通过或不可用，已保留安全版本。" : " Some optimization was unavailable or failed checks; safe originals were kept.") : "";
+          setStatus(copy().done(message.total, state.effects) + elapsed + sizes + warning + fallback);
+          return;
+        }
+
+        if (message.type === "export-start") {
+          setStatus(copy().processing(1, message.count));
+          return;
+        }
+
+        if (message.type === "export-pdf") {
+          downloadPdf(message.bytes, `${safeFilename(message.name)}.pdf`);
+          progress.style.width = `${Math.round(((message.index + 1) / message.total) * 100)}%`;
+
+          if (message.index + 1 === message.total) {
+            setBusy(false);
+            setStatus(copy().done(message.total, message.stabilizedEffects));
+          } else {
+            setStatus(copy().processing(message.index + 2, message.total));
+          }
+          return;
+        }
+
+        if (message.type === "export-error") {
+          setBusy(false);
+          if (typeof OpaquePdfRuntime !== "undefined") OpaquePdfRuntime.cancel();
+          progress.parentElement.classList.remove("indeterminate");
+          progress.style.width = "0";
+          setStatus(message.message, true);
+        }
+      };
+
+      applyLanguage("zh");
+      // Keep the action gap fixed while the host window follows translated
+      // descriptions, compression hints and status messages without dead space.
+      let reportedHeight = 0;
+      const reportPanelHeight = () => {
+        const height = Math.ceil(document.querySelector("main").getBoundingClientRect().height);
+        if (height !== reportedHeight) {
+          reportedHeight = height;
+          parent.postMessage({ pluginMessage: { type: "resize-ui", height } }, "*");
+        }
+      };
+      new ResizeObserver(reportPanelHeight).observe(document.querySelector("main"));
+      reportPanelHeight();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+tmp/
+.pnpm-store/
+dist/
+release/
+.env
+.env.*
+*.log
+VALIDATION-*.md
+COMMUNITY_LISTING.md
+README.local.md

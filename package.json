@@ -1,0 +1,18 @@
+{
+  "name": "opaque-pdf-export",
+  "version": "1.2.0",
+  "private": true,
+  "license": "MIT",
+  "repository": "github:JasonSean/opaque-pdf-export",
+  "homepage": "https://www.figma.com/community/plugin/1662393222139571393",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "pnpm run build && node test/section-export.test.cjs && node test/hybrid-pdf.test.cjs && node test/pdf-compression.test.cjs"
+  },
+  "dependencies": {
+    "pdf-lib": "1.17.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.8"
+  }
+}

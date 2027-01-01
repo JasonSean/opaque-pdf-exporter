@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Opaque PDF Export · 本地交互预览</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: 16px auto; width: 360px; background: #f5f5f5;
+    font: 12px -apple-system, BlinkMacSystemFont, sans-serif; color: #555;
+  }
+  .window {
+    overflow: hidden; border-radius: 13px;
+    background: #2c2c2c; color: white;
+    box-shadow: 0 0 1px #0004, 0 2px 6px #0003, 0 10px 20px #0003;
+  }
+  header {
+    display: flex; align-items: center; gap: 8px; padding-left: 16px;
+    height: 40px; box-shadow: inset 0 -1px #444; font-weight: 500;
+  }
+  .light { background: white; color: #222 }
+  .light header { box-shadow: inset 0 -1px #e6e6e6 }
+  button, select { font: inherit; color: inherit; cursor: pointer }
+  header button {
+    display: grid; place-items: center; background: none; border: none;
+    margin-left: auto; width: 40px; height: 40px;
+  }
+  header button:hover { background: #8883 }
+  iframe { display: block; width: 360px; border: none; visibility: hidden }
+  aside { display: flex; align-items: center; gap: 8px; margin-top: 22px }
+  aside span { margin-right: auto; font-size: 11px }
+  select, #reopen { border: 1px solid #ddd; border-radius: 6px; padding: 4px; background: white }
+</style>
+<section class="window" aria-label="插件预览">
+  <header>
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path fill="currentColor" fill-rule="evenodd" d="M2 0H14Q16 0 16 2V14Q16 16 14 16H2Q0 16 0 14V2Q0 0 2 0Z M5.4 4.9L2.3 8L5.4 11.1L6.1 10.4L3.7 8L6.1 5.6Z M8.7 4L6.3 12H7.3L9.7 4Z M10.6 4.9L13.7 8L10.6 11.1L9.9 10.4L12.3 8L9.9 5.6Z"/>
+    </svg>
+    Opaque PDF Export
+    <button id="close" aria-label="关闭预览"><svg width="16" height="16" aria-hidden="true"><path stroke="currentColor" d="M3 3L13 13M13 3L3 13"/></svg></button>
+  </header>
+  <iframe title="Opaque PDF Export" height="585"></iframe>
+</section>
+<button id="reopen" hidden>重新打开插件</button>
+<aside>
+  <span>本地模拟 · 不生成 PDF</span>
+  <select id="theme" aria-label="预览主题"><option value="dark">深色</option><option value="light">浅色</option></select>
+  <select id="selection" aria-label="模拟选区">
+    <option value="">未选择</option><option>Frame</option><option>Slice</option><option>Section</option>
+  </select>
+</aside>
+<script>
+  const panel = document.querySelector(".window");
+  const frame = document.querySelector("iframe");
+  const theme = document.querySelector("#theme");
+  const selection = document.querySelector("#selection");
+  const reopen = document.querySelector("#reopen");
+  const palette = {
+    // Dark, light. Only supply host variables; plugin CSS stays in dist/ui.html.
+    "bg": ["#2c2c2c", "#fff"],
+    "bg-secondary": ["#383838", "#f5f5f5"],
+    "bg-brand": ["#0f8ce9", "#0d99ff"],
+    "bg-success": ["#1a8f51", "#14ae5c"],
+    "border": ["#444", "#e6e6e6"],
+    "border-strong": ["#eaeaea", "#383838"],
+    "text": ["#fff", "#191919"],
+    "text-secondary": ["#ffffffb3", "#0009"],
+    "text-tertiary": ["#ffffff66", "#0006"],
+    "icon-secondary": ["#ffffffb3", "#0009"],
+    "text-onbrand": ["#fff", "#fff"],
+    "text-danger": ["#ffafa3", "#b3261e"],
+    "bg-danger-tertiary": ["#60332a", "#ffe2e0"]
+  };
+  function applyTheme() {
+    const light = theme.value === "light";
+    panel.classList.toggle("light", light);
+    const root = frame.contentDocument.documentElement;
+    root.style.colorScheme = theme.value;
+    for (const [token, colors] of Object.entries(palette)) {
+      root.style.setProperty("--figma-color-" + token, colors[Number(light)]);
+    }
+  }
+  function send(pluginMessage) {
+    frame.contentWindow.postMessage({ pluginMessage }, location.origin);
+  }
+  function selectLayer() {
+    const type = selection.value;
+    const supported = type ? [{ id: "demo", name: type + " 1",
+      nodeType: type.toUpperCase(), width: 1440, height: 900 }] : [];
+    send({ type: "selection-change", total: supported.length, supported });
+  }
+  let timer;
+  function closePreview() {
+    clearTimeout(timer);
+    selection.disabled = false;
+    panel.hidden = true;
+    reopen.hidden = false;
+    frame.style.visibility = "hidden";
+    frame.removeAttribute("src");
+  }
+  document.querySelector("#close").onclick = closePreview;
+  reopen.onclick = () => {
+    reopen.hidden = true;
+    panel.hidden = false;
+    frame.src = "/ui.html";
+  };
+  theme.onchange = applyTheme;
+  selection.onchange = selectLayer;
+  frame.onload = () => {
+    if (!frame.hasAttribute("src")) return;
+    applyTheme();
+    selectLayer();
+    frame.style.visibility = "visible";
+  };
+  window.onmessage = event => {
+    if (event.origin !== location.origin || event.source !== frame.contentWindow || panel.hidden) return;
+    const m = event.data?.pluginMessage;
+    if (!m) return;
+    if (m.type === "resize-ui" && Number.isFinite(m.height)) {
+      frame.height = Math.max(360, Math.min(900, Math.ceil(m.height)));
+    } else if (m.type === "cancel") {
+      closePreview();
+    } else if (m.type === "export" && !selection.disabled) {
+      selection.disabled = true;
+      const stages = ["analyze", "snapshots", "native-export", "pdf-optimize"];
+      function step() {
+        if (!stages.length) {
+          selection.disabled = false;
+          send({ type: "export-complete", requestId: m.requestId, total: 1 });
+          return;
+        }
+        send({ type: "export-progress", requestId: m.requestId, stage: stages.shift() });
+        timer = setTimeout(step, 330);
+      }
+      step();
+    }
+  };
+  frame.src = "/ui.html";
+</script>
+</html>
