@@ -1,12 +1,12 @@
 # Opaque PDF Exporter
 
-[English](README.md) · 简体中文 · [在 Figma 社区打开](https://www.figma.com/community/plugin/1662393222139571393) · [下载已构建的插件](https://github.com/JasonSean/opaque-pdf-export/releases/latest)
+[English](README.md) · 简体中文 · [在 Figma 社区打开](https://www.figma.com/community/plugin/1662393222139571393) · [下载已构建的插件](https://github.com/JasonSean/opaque-pdf-exporter/releases/latest)
 
 Opaque PDF Exporter 可以将选中的画框（Frame）、切片（Slice）和区域（Section）一键导出为清晰、适合交付和演示的 PDF 文件，避免 PDF 阅读器中出现背景透明、模糊效果穿透等问题，并压缩 PDF 大小。
 
 Opaque PDF Exporter 会优先保留普通文字和矢量图形，确保 PDF 放大后依然清晰。对于背景模糊、玻璃、纹理和特殊混合模式等复杂效果，插件会自动进行高分辨率局部固化。导出时自动压缩 PDF，支持轻微、中等、超级三档压缩质量，默认选中“中等”。
 
-![中文版插件面板，默认选择中等压缩](docs/ui-refined-zh.png)
+<img src="docs/ui-refined-zh.png" width="408" alt="中文版插件面板，默认选择中等压缩">
 
 ## 主要功能
 
@@ -50,8 +50,8 @@ PDF 合成和压缩均在本地完成。[插件清单](manifest.json) 已禁用�
 已使用 Node.js 24 和 pnpm 11 验证。
 
 ```sh
-git clone https://github.com/JasonSean/opaque-pdf-export.git
-cd opaque-pdf-export
+git clone https://github.com/JasonSean/opaque-pdf-exporter.git
+cd opaque-pdf-exporter
 pnpm install --frozen-lockfile
 pnpm test
 ```

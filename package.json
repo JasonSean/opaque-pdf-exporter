@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "private": true,
   "license": "MIT",
-  "repository": "github:JasonSean/opaque-pdf-export",
+  "repository": "github:JasonSean/opaque-pdf-exporter",
   "homepage": "https://www.figma.com/community/plugin/1662393222139571393",
   "scripts": {
     "build": "node build.mjs",

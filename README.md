@@ -1,12 +1,12 @@
 # Opaque PDF Exporter
 
-English · [简体中文](README.zh-CN.md) · [Open in Figma Community](https://www.figma.com/community/plugin/1662393222139571393) · [Download the built plugin](https://github.com/JasonSean/opaque-pdf-export/releases/latest)
+English · [简体中文](README.zh-CN.md) · [Open in Figma Community](https://www.figma.com/community/plugin/1662393222139571393) · [Download the built plugin](https://github.com/JasonSean/opaque-pdf-exporter/releases/latest)
 
 Opaque PDF Exporter turns selected Figma frames, slices and sections into clear, compressed PDFs for handoff and presentations in one click. A solid background helps prevent unwanted transparency and bleed-through in blurred areas when you open the file in a PDF reader.
 
 The plugin preserves native text and vector shapes wherever possible so they stay sharp as you zoom in. It renders complex effects such as background blur, glass, textures and special blend modes as high-resolution images in the affected areas. Automatic PDF compression offers three levels — Mild, Medium and Super — with **Medium** selected by default.
 
-![English plugin panel with Medium compression selected](docs/ui-refined-en.png)
+<img src="docs/ui-refined-en.png" width="406" alt="English plugin panel with Medium compression selected">
 
 ## Key features
 
@@ -50,8 +50,8 @@ PDF assembly and compression run locally. The [manifest](manifest.json) disables
 Tested with Node.js 24 and pnpm 11.
 
 ```sh
-git clone https://github.com/JasonSean/opaque-pdf-export.git
-cd opaque-pdf-export
+git clone https://github.com/JasonSean/opaque-pdf-exporter.git
+cd opaque-pdf-exporter
 pnpm install --frozen-lockfile
 pnpm test
 ```
