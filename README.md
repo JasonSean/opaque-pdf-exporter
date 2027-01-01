@@ -21,7 +21,7 @@ The plugin preserves native text and vector shapes wherever possible so they sta
 9. Leave the original Figma design unchanged.
 10. Process exports locally without uploading design files.
 
-## Export a design
+## Export PDF
 
 1. Open [Opaque PDF Export](https://www.figma.com/community/plugin/1662393222139571393) in Figma and select one or more frames, slices or sections.
 2. Choose a background color. The default is black (`#000000`). For a white page, enter `#FFFFFF`.
